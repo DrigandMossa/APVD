@@ -227,7 +227,7 @@ apvd/
   gui/              tkinter window and the genotype panel window
 apvd.pyz            committed single-file zipapp (tools/build-zipapp.sh rebuilds it)
 tools/              build-zipapp.sh
-tests/              78 tests: design, genotype rules, ranking, the CLI and zipapp drift
+tests/              82 tests: design, genotype rules, ranking, the CLI and zipapp drift
 ```
 
 ## Limits

@@ -66,6 +66,10 @@ def analyze_pigment(rows: List[Tuple[str, str]], species: str, animal: str = "",
     tyr = _state(calls, "C") or "normal"
     slc45a2 = _state(calls, "SLC45A2") or "normal"
     albino = "albino" in (tyr, slc45a2)
+    # Which gene is broken decides what a rescue should supply: a TYR-albino animal has
+    # intact SLC45A2 and the other way round, so naming the wrong one is a design that
+    # cannot work.
+    albino_gene = "TYR" if tyr == "albino" else ("SLC45A2" if slc45a2 == "albino" else "")
     dilute = _state(calls, "D") == "dilute"
     eumelanin = {"brown": "brown", "cinnamon": "cinnamon"}.get(_state(calls, "B") or "black", "black")
 
@@ -185,11 +189,13 @@ def analyze_pigment(rows: List[Tuple[str, str]], species: str, animal: str = "",
                          "and inflammatory. If this animal is white-patterned or dominant white, check its hearing "
                          "before anything else."))
     if albino:
-        findings.append(("No melanin anywhere",
+        findings.append(("No melanin anywhere, from %s" % albino_gene,
                          "Every compartment is affected, and the eye is the one with a medical problem "
-                         "(photophobia, light-induced retinal stress) rather than the coat. Rescuing TYR or "
-                         "SLC45A2 in the skin is a sun-protection argument; the iris and retina are a different "
-                         "and much harder target."))
+                         "(photophobia, light-induced retinal stress) rather than the coat. A rescue has to supply "
+                         "%s, the gene this panel implicates: the other albinism genes are intact in this animal, "
+                         "so supplying one of those would change nothing. Restoring pigment in sun-exposed skin is "
+                         "a sun-protection argument; the iris and retina are a different and much harder target."
+                         % albino_gene))
     if tyr == "colorpoint":
         findings.append(("Colourpoint tyrosinase is temperature-sensitive, not absent",
                          "A constitutive working TYR copy would pigment the warm body too and remove the pattern "
@@ -201,4 +207,5 @@ def analyze_pigment(rows: List[Tuple[str, str]], species: str, animal: str = "",
 
     return PigmentResult(animal=animal, species=species, calls=calls, coat=coat, skin=skin, iris=iris,
                          pigment_type=ptype, eumelanin=eumelanin if ptype != "none" else "none", dilute=dilute,
-                         white=white, blue_eyed=bool(blue_eyed), findings=findings, notes=notes)
+                         albino_gene=albino_gene, white=white, blue_eyed=bool(blue_eyed),
+                         findings=findings, notes=notes)

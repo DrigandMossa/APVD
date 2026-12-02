@@ -5,6 +5,7 @@ from typing import Dict, List
 
 from ..design.builder import build_design
 from ..model import Config
+from ..parts.species import SPECIES
 from ..parts.strategies import STRATEGIES
 from ..seqops import pick
 from .explain import basis_for_option
@@ -67,7 +68,7 @@ def rank_vector_options(cfg: Config, compartment: str = "", optimize: bool = Tru
                                 ARRANGEMENT_ORDER.index(o.arrangement), o.cassette, o.vector))
     for i, o in enumerate(options, 1):
         o.rank = i
-    res = RankingResult(strat, pick(cfg.species, ["dog", "cat"], "species"), profile, eff, note, options, optimize)
+    res = RankingResult(strat, pick(cfg.species, SPECIES, "species"), profile, eff, note, options, optimize)
     for o in options:
         o.design.basis = basis_for_option(res, o)
     return res

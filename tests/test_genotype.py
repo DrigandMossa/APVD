@@ -193,3 +193,39 @@ def test_secreted_recruiter_is_suggested_behind_a_keratinocyte_promoter():
     tyr = next(r for r in recs if r.gene == "TYR" and r.strategy == "skin")
     assert kitlg.promoter == "K14"
     assert tyr.promoter == "TYRmin"
+
+
+def test_albinism_rescue_names_the_gene_the_panel_implicates():
+    """A TYR-albino animal has intact SLC45A2 and the other way round, so a rescue that
+    supplies the wrong one is a design that cannot work."""
+    tyr = analyse([("C (TYR)", "c/c")])
+    slc = analyse([("SLC45A2", "alb/alb")])
+    assert tyr.albino_gene == "TYR" and slc.albino_gene == "SLC45A2"
+    assert {r.gene for r in recommend(tyr, "") if r.strategy in ("resc", "iris")} == {"TYR"}
+    assert {r.gene for r in recommend(slc, "") if r.strategy in ("resc", "iris")} == {"SLC45A2"}
+    assert "SLC45A2" in next(r for r in recommend(slc, "") if r.strategy == "resc").reason
+
+
+def test_a_goal_with_no_mechanism_is_said_so_plainly():
+    res = analyse([("D (MLPH)", "D/D")])
+    recs = recommend(res, "undilute")
+    assert [r.strategy for r in recs] == ["model"]
+    report = pigment_report(res, recs, "undilute")
+    assert "no mechanism for that goal" in report or "gives a mechanism" in report
+
+
+def test_a_goal_with_a_mechanism_does_not_claim_otherwise():
+    res = analyse([("D (MLPH)", "d/d")])
+    report = pigment_report(res, recommend(res, "undilute"), "undilute")
+    assert "mechanism for that goal" not in report
+
+
+def test_the_ranking_validates_species_against_the_library():
+    import pytest as _pytest
+    from apvd.model import Config
+    from apvd.parts.species import SPECIES
+    from apvd.ranking import rank_vector_options
+    for species in SPECIES:
+        assert rank_vector_options(Config(species=species, strategy="eumel", gene="CBD103")).species == species
+    with _pytest.raises(ValueError):
+        rank_vector_options(Config(species="ferret", strategy="eumel", gene="CBD103"))

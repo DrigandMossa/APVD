@@ -33,6 +33,12 @@ def pigment_report(res: PigmentResult, recs: List[Recommendation], want: str = "
         lines += ["  - %s. %s" % f for f in res.findings]
     if res.notes:
         lines += ["", "Notes"] + ["  - " + n for n in res.notes]
+    if want and all(r.strategy == "model" for r in recs):
+        lines += ["", "Nothing in this genotype gives a mechanism for that goal", "-" * 55,
+                  "  The panel shows no gene that would be rescued, and no switch that would be thrown, to reach "
+                  "'%s' in this animal. What is left is a forced change against a working pathway, which is a "
+                  "harder sell and a worse risk than anything above; the only suggestion below is the one that "
+                  "needs no animal." % WANTS[want]]
     lines += ["", "Suggested designs (use --design-from-panel N, or the button in the window)", "-" * 72]
     for i, r in enumerate(recs, 1):
         lines += ["  %d. %s: %s, %s compartment [%s]" % (i, r.title, r.gene, r.compartment,

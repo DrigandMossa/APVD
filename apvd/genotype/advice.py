@@ -53,12 +53,17 @@ def recommend(res: PigmentResult, want: str = "") -> List[Recommendation]:
             "shifts it towards black, and because nose leather, eye rims and footpads use the same enzyme they shift "
             "together." % res.eumelanin, REVERSIBLE_AAV)
     if res.pigment_type == "none":
-        add("resc", "TYR", "skin", "Rescue tyrosinase in sun-exposed skin",
+        # Supply the gene the panel implicates. The other albinism genes are intact in
+        # this animal, so supplying one of those would be a design that cannot work.
+        gene = res.albino_gene or "TYR"
+        add("resc", gene, "skin", "Rescue %s in sun-exposed skin" % gene,
             "This animal makes no melanin, so unpigmented nose leather and eyelid margins carry a real risk of "
-            "solar dermatitis and squamous cell carcinoma. Restoring TYR in epidermal melanocytes is the one "
-            "pigment target here with a clinical argument behind it. Sunscreen, shade and a physical barrier are "
-            "the first-line answer and are far safer.", REVERSIBLE_AAV)
-        add("iris", "TYR", "iris", "Rescue tyrosinase in the iris (high risk)",
+            "solar dermatitis and squamous cell carcinoma. %s is the gene this panel implicates, so it is the one "
+            "to supply; the other albinism genes are intact here and supplying them would change nothing. "
+            "Restoring it in epidermal melanocytes is the one pigment target with a clinical argument behind it. "
+            "Sunscreen, shade and a physical barrier are the first-line answer and are far safer." % gene,
+            REVERSIBLE_AAV)
+        add("iris", gene, "iris", "Rescue %s in the iris (high risk)" % gene,
             "Photophobia in an albino animal comes from an iris that cannot block light. This is the only "
             "defensible reason to touch the iris, and it is still an intraocular injection with a risk of uveitis, "
             "pigment dispersion, glaucoma and sight loss. A tinted contact lens or environmental management carries "

@@ -85,6 +85,7 @@ class PigmentResult:
     pigment_type: str         # eumelanin, pheomelanin, mixed or none
     eumelanin: str            # black, brown, cinnamon or none
     dilute: bool
+    albino_gene: str          # the gene the panel implicates in albinism, "" if none
     white: str                # none, spotting or extensive
     blue_eyed: bool
     findings: List[Tuple[str, str]]   # (headline, detail)
