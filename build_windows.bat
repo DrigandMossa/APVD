@@ -1,9 +1,9 @@
 @echo off
 REM ---------------------------------------------------------------------------
-REM Build APVDA.exe and pack it into APVDA-windows.zip.
+REM Build apvd.exe and pack it into apvd-windows-x86_64.zip.
 REM
 REM Run this on Windows, from this folder, with Python 3.8+ installed.
-REM Everything it makes lands in dist\ , build\ and APVDA-windows.zip .
+REM Everything it makes lands in dist\ , build\ and apvd-windows-x86_64.zip .
 REM ---------------------------------------------------------------------------
 setlocal
 
@@ -41,31 +41,31 @@ echo.
 echo --- Freezing with PyInstaller ---
 python -m PyInstaller apvd.spec --noconfirm
 if errorlevel 1 goto :failed
-if not exist dist\APVDA.exe (
-    echo ERROR: PyInstaller finished but dist\APVDA.exe is missing.
+if not exist dist\apvd.exe (
+    echo ERROR: PyInstaller finished but dist\apvd.exe is missing.
     exit /b 1
 )
 
 echo.
 echo --- Smoke-testing the executable ---
-dist\APVDA.exe --version
+dist\apvd.exe --version
 if errorlevel 1 goto :failed
-dist\APVDA.exe --example-panel panel.tsv --species cat
+dist\apvd.exe --example-panel panel.tsv --species cat
 if errorlevel 1 goto :failed
-dist\APVDA.exe --panel panel.tsv --want darker --design-from-panel 1 --out out
+dist\apvd.exe --panel panel.tsv --want darker --design-from-panel 1 --out out
 if errorlevel 1 goto :failed
 
 echo.
-echo --- Packing APVDA-windows.zip ---
+echo --- Packing apvd-windows-x86_64.zip ---
 if exist package rmdir /s /q package
 mkdir package
-copy /y dist\APVDA.exe package\ >nul
+copy /y dist\apvd.exe package\ >nul
 copy /y README.md package\ >nul
 copy /y panel.tsv package\example_panel_cat.tsv >nul
 (
   echo APVD - Animal Pigmentation Vector Designer
   echo.
-  echo Run APVDA.exe with no arguments to open the designer window. No install, no
+  echo Run apvd.exe with no arguments to open the designer window. No install, no
   echo Python needed. The console window behind it is deliberate: the same executable is
   echo the command-line tool, and a windowed build would silently discard the output of
   echo --list, --panel and one-shot runs.
@@ -74,21 +74,21 @@ copy /y panel.tsv package\example_panel_cat.tsv >nul
   echo code-signed: choose More info, then Run anyway.
   echo.
   echo Command line ^(same executable, from PowerShell or cmd^):
-  echo   APVDA.exe --list
-  echo   APVDA.exe --panel example_panel_cat.tsv --want darker
-  echo   APVDA.exe --strategy resc --gene MLPH --species cat --rank --explain all
+  echo   apvd.exe --list
+  echo   apvd.exe --panel example_panel_cat.tsv --want darker
+  echo   apvd.exe --strategy resc --gene MLPH --species cat --rank --explain all
   echo.
   echo Changing an animal's colour for appearance alone gives the animal no medical
   echo benefit. See the Welfare, ethics and safety item in the Help menu, and README.md.
 ) > package\RUN_ME_FIRST.txt
 
-powershell -NoProfile -Command "Compress-Archive -Path package\* -DestinationPath APVDA-windows.zip -Force"
+powershell -NoProfile -Command "Compress-Archive -Path package\* -DestinationPath apvd-windows-x86_64.zip -Force"
 if errorlevel 1 goto :failed
 
 echo.
 echo === Done ===
-echo   Executable: dist\APVDA.exe
-echo   Zip:        APVDA-windows.zip
+echo   Executable: dist\apvd.exe
+echo   Zip:        apvd-windows-x86_64.zip
 echo.
 exit /b 0
 

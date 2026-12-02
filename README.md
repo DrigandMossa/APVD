@@ -56,36 +56,52 @@ python -m apvd --list          # species, strategies, genes, loci and parts
 `pip install -e .` also gives you an `apvd` command. The window needs tkinter
 (`sudo apt install python3-tk` on Debian/Ubuntu); every command-line mode works without it.
 For a double-clickable Windows build with no Python at all, see
-[Standalone executables](#standalone-executables-apvda--apvdaexe) below.
+[Standalone executables](#standalone-executables) below.
 
 ---
 
-## Standalone executables (APVDA / APVDA.exe)
+## Standalone executables
 
-A single-file build with no install and no Python on the target machine, made the same way
-as CVD's: `apvd.spec` is the PyInstaller recipe and `console=True` is deliberate — a
-windowed build opens the designer fine but silently discards the output of `--list`,
-`--panel` and one-shot runs, which would make the command-line modes useless. The console
-window behind the designer is the cost.
+Three shapes, the same as the other designers in this family:
 
-**On GitHub (no local toolchain).** Actions → **Build executables** → *Run workflow*, or
-push a `v*` tag. Windows, Linux and macOS runners each run the tests, freeze the binary,
-smoke-test it (`--version`, `--list`, a panel→design run, a ranking run) and upload
-`APVDA-windows-x64.zip`, `APVDA-linux-x64.tar.gz` and `APVDA-macos-arm64.tar.gz` — each
-holding the binary, this README and an example cat panel. On a tag they are also attached
-to the release.
+| File | For | Where it comes from |
+|---|---|---|
+| **`apvd.pyz`** | any OS with Python 3.8+ | **committed in this repo** - download and run it |
+| `apvd-windows-x86_64.exe` | Windows, nothing installed | release assets, or `build_windows.bat` locally |
+| `apvd-macos-arm64`, `apvd-linux-x86_64` | macOS / Linux, nothing installed | release assets |
 
-**Locally on Windows.** With Python 3.8+ on PATH, from the repo folder:
+**The committed zipapp.** `apvd.pyz` is a single file, stdlib-only, and already in the
+repo, so there is nothing to build:
 
-```bat
-build_windows.bat
+```bash
+./apvd.pyz --list                       # or: python apvd.pyz --list
+./apvd.pyz --panel panel.tsv --want darker
+./apvd.pyz                              # the designer window
 ```
 
-That installs PyInstaller, runs the tests, builds `dist\APVDA.exe`, smoke-tests it and
-packs `APVDA-windows.zip`. On any platform, `pyinstaller apvd.spec` on its own is enough.
+On Windows, `py apvd.pyz` runs it, and a double-click works once Python is installed
+(the installer associates `.pyz` with the launcher). Rebuild it after any change under
+`apvd/` with `tools/build-zipapp.sh`; it pins every mtime so two builds of one commit are
+byte-identical, and `tests/test_zipapp.py` fails the suite if the committed copy has
+drifted from the tree.
 
-The binaries are not code-signed, so Windows SmartScreen will say the publisher is
-unknown: *More info → Run anyway*.
+**The native binaries.** `apvd.spec` is the PyInstaller recipe, and `console=True` is
+deliberate: a windowed build opens the designer fine but silently discards the output of
+`--list`, `--panel` and one-shot runs, which would make the command-line modes useless.
+The console window behind the designer is the cost.
+
+- *From CI:* push a `v*` tag, or Actions → **release** → *Run workflow*. Windows, macOS
+  and Linux runners each run the tests, freeze the binary, smoke-test the frozen binary
+  (a spec that misses a lazy import builds cleanly and fails on first run) and upload it;
+  on a tag all four files are attached to the GitHub release.
+- *From CI, straight into the repo:* Actions → **Windows executable** → *Run workflow*
+  builds `apvd.exe` and commits it, plus `apvd-windows-x86_64.zip`, back to `main` - the
+  arrangement CVD uses for `CVDA.exe`.
+- *Locally on Windows:* `build_windows.bat`, with Python 3.8+ on PATH. Anywhere:
+  `pyinstaller apvd.spec`.
+
+The native binaries are unsigned, so Windows SmartScreen and macOS Gatekeeper will both
+warn about an unidentified developer. On macOS and Linux, `chmod +x apvd-*` first.
 
 ---
 
@@ -209,7 +225,9 @@ apvd/
   export/           GenBank, FASTA, SVG map, text summary
   cli/              argument parsing, ranking mode, wizard, dispatch
   gui/              tkinter window and the genotype panel window
-tests/              59 tests: design, genotype rules, ranking and the CLI
+apvd.pyz            committed single-file zipapp (tools/build-zipapp.sh rebuilds it)
+tools/              build-zipapp.sh
+tests/              64 tests: design, genotype rules, ranking, the CLI and zipapp drift
 ```
 
 ## Limits

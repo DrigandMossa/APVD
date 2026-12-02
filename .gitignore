@@ -29,3 +29,7 @@ smoke/
 installed/
 demo.tsv
 panel.tsv
+
+# the zipapp is committed on purpose (see tools/build-zipapp.sh); its build scratch is not
+build/
+!apvd.pyz

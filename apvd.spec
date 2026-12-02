@@ -4,7 +4,7 @@
     pip install -r requirements-dev.txt
     pyinstaller apvd.spec
 
-The result is dist/APVDA (dist/APVDA.exe on Windows).
+The result is dist/apvd (dist/apvd.exe on Windows).
 
 console=True is deliberate, and for the same reason as in the CVD designer this program
 is built on: apvd is both a window and a command-line tool.  A windowed (--noconsole)
@@ -34,7 +34,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="APVDA",
+    name="apvd",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

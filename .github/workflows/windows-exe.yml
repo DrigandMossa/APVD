@@ -1,7 +1,7 @@
 name: Windows executable
 
-# Builds APVDA.exe on a Windows runner and commits it, plus the ready-to-send
-# APVDA-windows.zip, back into the repository -- the same arrangement as CVDA.exe
+# Builds apvd.exe on a Windows runner and commits it, plus the ready-to-send
+# apvd-windows-x86_64.zip, back into the repository -- the same arrangement as CVDA.exe
 # sitting at the root of the CVD repo, so the executable is downloadable straight
 # from the repo without hunting through build artifacts.
 #
@@ -13,8 +13,8 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - "APVDA.exe"
-      - "APVDA-windows.zip"
+      - "apvd.exe"
+      - "apvd-windows-x86_64.zip"
       - "README.md"
       - ".gitignore"
 
@@ -50,7 +50,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          BIN="dist/APVDA.exe"
+          BIN="dist/apvd.exe"
           test -f "$BIN"
           "$BIN" --version
           "$BIN" --list > /dev/null
@@ -65,17 +65,17 @@ jobs:
           test -f out/pAAV-Fc-TYR_MLPH.gb
           echo "binary works: $("$BIN" --version)"
 
-      - name: Assemble APVDA-windows.zip
+      - name: Assemble apvd-windows-x86_64.zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item dist\APVDA.exe package\
+          Copy-Item dist\apvd.exe package\
           Copy-Item README.md package\
           Copy-Item demo.tsv package\example_panel_cat.tsv
           Set-Content -Path package\RUN_ME_FIRST.txt -Value @(
             "APVD - Animal Pigmentation Vector Designer",
             "",
-            "Run APVDA.exe with no arguments to open the designer window. No install and no",
+            "Run apvd.exe with no arguments to open the designer window. No install and no",
             "Python needed. The console window that opens behind it is deliberate: the same",
             "executable is the command-line tool, and a windowed build would silently discard",
             "the output of --list, --panel and one-shot design runs.",
@@ -84,21 +84,21 @@ jobs:
             "not code-signed: choose More info, then Run anyway.",
             "",
             "Command line (same executable, from PowerShell or cmd):",
-            "  APVDA.exe --list",
-            "  APVDA.exe --panel example_panel_cat.tsv --want darker",
-            "  APVDA.exe --strategy resc --gene MLPH --species cat --rank --explain all",
+            "  apvd.exe --list",
+            "  apvd.exe --panel example_panel_cat.tsv --want darker",
+            "  apvd.exe --strategy resc --gene MLPH --species cat --rank --explain all",
             "",
             "Changing an animal's colour for appearance alone gives the animal no medical",
             "benefit. See the Welfare, ethics and safety item in the Help menu, and README.md."
           )
-          Compress-Archive -Path package\* -DestinationPath APVDA-windows.zip -Force
-          Get-Item dist\APVDA.exe, APVDA-windows.zip | Select-Object Name, Length
+          Compress-Archive -Path package\* -DestinationPath apvd-windows-x86_64.zip -Force
+          Get-Item dist\apvd.exe, apvd-windows-x86_64.zip | Select-Object Name, Length
 
       - name: Upload as a build artifact too
         uses: actions/upload-artifact@v4
         with:
-          name: APVDA-windows
-          path: APVDA-windows.zip
+          name: apvd-windows-x86_64
+          path: apvd-windows-x86_64.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -106,18 +106,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cp dist/APVDA.exe APVDA.exe
+          cp dist/apvd.exe apvd.exe
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f APVDA.exe APVDA-windows.zip
+          git add -f apvd.exe apvd-windows-x86_64.zip
           if git diff --cached --quiet; then
             echo "The executable has not changed; nothing to commit."
             exit 0
           fi
           VERSION=$(python -c "import apvd; print(apvd.__version__)")
-          git commit -m "build: APVDA.exe ${VERSION} for Windows (x64) [skip ci]" \
+          git commit -m "build: apvd.exe ${VERSION} for Windows (x64) [skip ci]" \
                      -m "Built by the Windows executable workflow from ${GITHUB_SHA}, after the
           test suite and a smoke test of the frozen binary. Also committed as
-          APVDA-windows.zip with the README and an example cat genotype panel."
+          apvd-windows-x86_64.zip with the README and an example cat genotype panel."
           git pull --rebase origin main
           git push origin HEAD:main
