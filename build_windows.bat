@@ -96,3 +96,5 @@ exit /b 0
 echo.
 echo ERROR: the build failed. The last command's output above says why.
 exit /b 1
+
+REM Build also available in CI: Actions -> "Windows executable" -> Run workflow.
