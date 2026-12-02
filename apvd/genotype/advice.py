@@ -27,9 +27,14 @@ def recommend(res: PigmentResult, want: str = "") -> List[Recommendation]:
         raise ValueError("Unknown goal %r. Choose from: %s" % (want, ", ".join(WANTS)))
     recs: List[Recommendation] = []
 
-    def add(strategy: str, gene: str, compartment: str, title: str, reason: str, reversible: str = "") -> None:
+    def add(strategy: str, gene: str, compartment: str, title: str, reason: str, reversible: str = "",
+            promoter: Optional[str] = None) -> None:
+        """Record a suggestion. `promoter` overrides the strategy default where the payload
+        decides it: a secreted recruiter belongs behind a keratinocyte promoter, and an
+        enzyme that works inside the melanosome must never be."""
         if not any(r.strategy == strategy and r.gene == gene and r.compartment == compartment for r in recs):
-            recs.append(Recommendation(strategy, gene, compartment, STRATEGIES[strategy]["promoter"],
+            recs.append(Recommendation(strategy, gene, compartment,
+                                       promoter or STRATEGIES[strategy]["promoter"],
                                        title, reason, reversible))
 
     wants_darker = want in ("darker", "black", "")
@@ -107,7 +112,7 @@ def recommend(res: PigmentResult, want: str = "") -> List[Recommendation]:
                 "secreted KIT ligand from basal keratinocytes could draw melanocytes in from the pigmented border, "
                 "but there may be no melanoblast reservoir to draw from, KITLG is also a mast-cell growth factor so "
                 "expect local inflammation, and raising KIT signalling in melanocytes is an oncogenic risk. Treat "
-                "this as a research question, not a treatment.", REVERSIBLE_AAV)
+                "this as a research question, not a treatment.", REVERSIBLE_AAV, promoter="K14")
         if res.pigment_type != "none":
             add("skin", "TYR", "skin", "Raise pigment in melanocyte-bearing skin",
                 "Where melanocytes are present but under-pigmented, driving TYR from a melanocyte promoter raises "

@@ -78,7 +78,7 @@ def build_design(cfg: Config) -> Design:
         add("guide", gene + (" sgRNA" if sgrna else " shRNA"), "guide", len(hairpin), hairpin)
         add("term", "Pol III terminator", "polya", 6, "TTTTTT")
     else:
-        if secreted:
+        if secreted and not insert:
             add("sig", "Signal peptide (secreted payload)", "tag", SIGNAL_PEPTIDE_LEN)
         add("goi", gene, "cds", len(insert) or gene_info[0], insert or None)
 
@@ -188,6 +188,15 @@ def build_design(cfg: Config) -> Design:
                                   "or a secreted payload (POMC, ASIP, CBD103, KITLG, EDN3)." % (prom, gene)))
 
     # payload-specific risk
+    if secreted and not insert:
+        msgs.append(("info", "No sequence was pasted, so a %d bp signal peptide is included in the cassette for "
+                             "sizing, because %s has to be secreted to work. Remove that element if the sequence "
+                             "you supply already carries its own." % (SIGNAL_PEPTIDE_LEN, gene)))
+    if secreted and insert:
+        msgs.append(("warn", "%s is secreted, and the pasted sequence is assumed to carry its own signal peptide, "
+                             "so none was added: two signal peptides in a row would not cleave correctly. Check "
+                             "that yours has one, because a secreted payload without it stays inside the cell and "
+                             "does nothing." % gene))
     if secreted:
         msgs.append(("info", "%s is secreted, so it acts on melanocytes that were never transduced. That spreads the "
                              "effect past the injected patch and, if it reaches the circulation, past the skin: ASIP "

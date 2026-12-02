@@ -29,12 +29,14 @@ STRATEGIES = {
                      "species or expect an immune response to the new protein."),
     "skin": dict(name="Pigment unpigmented skin, nose leather or footpads",
                  genes=["TYR", "KITLG", "EDN3", "POMC", "MITF", "Custom"],
-                 promoter="K14", marker="none", compartment="skin", cosmetic_only=False,
+                 promoter="TYRmin", marker="none", compartment="skin", cosmetic_only=False,
                  tip="The one group with a real veterinary indication: an unpigmented nasal planum that keeps "
                      "getting solar dermatitis, or depigmented skin with sun damage. If melanocytes are present "
                      "but quiet, drive TYR in them; if the area never had melanocytes (piebald, dominant white), "
                      "no melanocyte payload can work and you need a secreted recruiter (KITLG, EDN3) from "
-                     "keratinocytes, which is far more speculative and inflammatory."),
+                     "keratinocytes, which is far more speculative and inflammatory. The default promoter is the "
+                     "melanocyte one, because the default payload acts inside the melanocyte; switch to K14 or "
+                     "K14min only together with a secreted payload."),
     "iris": dict(name="Darken the iris",
                  genes=["TYR", "OCA2", "TYRP1", "DCT", "Custom"],
                  promoter="TYRmin", marker="none", compartment="iris", cosmetic_only=True,

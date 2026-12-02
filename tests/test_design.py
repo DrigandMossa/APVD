@@ -128,3 +128,36 @@ def test_exports(tmp_path):
     assert len(paths) == 4
     for p in paths:
         assert p and open(p, encoding="utf-8").read()
+
+
+# ---- regressions found in the audit ---------------------------------------
+
+def test_skin_strategy_defaults_do_not_produce_an_error():
+    """The skin strategy shipped with a keratinocyte promoter and a melanosomal enzyme as
+    its defaults, so every fresh skin design opened as a hard error."""
+    from apvd.parts.strategies import STRATEGIES
+    d = build_design(Config(strategy="skin", gene=STRATEGIES["skin"]["genes"][0]))
+    assert "error" not in levels(d)
+
+
+def test_pasted_secreted_orf_does_not_get_a_second_signal_peptide():
+    """A secreted payload's own ORF already carries its native signal peptide; adding the
+    library one gave the cassette two in a row, which would not cleave."""
+    seq = "ATG" + "GCT" * 130
+    d = build_design(Config(strategy="pheo", gene="ASIP", sequence=seq))
+    assert not any(f.id == "sig" for f in d.features)
+    assert "two signal peptides" in texts(d)
+
+
+def test_placeholder_secreted_payload_keeps_the_signal_peptide_for_sizing():
+    d = build_design(Config(strategy="pheo", gene="ASIP"))
+    assert any(f.id == "sig" for f in d.features)
+    assert "signal peptide is included" in texts(d)
+
+
+def test_every_strategy_default_builds_without_an_error():
+    from apvd.parts.strategies import STRATEGIES
+    for key, S in STRATEGIES.items():
+        d = build_design(Config(strategy=key, gene=S["genes"][0],
+                                target="GCACCTGTTAACGCGGATAAA" if key == "guide" else ""))
+        assert "error" not in levels(d), "%s defaults produce an error: %s" % (key, texts(d))

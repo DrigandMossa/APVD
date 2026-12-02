@@ -59,7 +59,10 @@ DOG_LOCI: Dict[str, Tuple[str, Dict[str, Tuple[str, str]]]] = {
     "C (TYR)": ("TYR", {
         "C/C": ("normal", "Tyrosinase works."),
         "C/c": ("normal", "Tyrosinase works (carrier)."),
-        "c/c": ("albino", "Tyrosinase-negative albinism: no melanin anywhere, blue or pink iris, photophobia."),
+        "c/c": ("albino", "Tyrosinase-negative albinism: no melanin anywhere, blue or pink iris, photophobia. "
+                          "Listed for completeness: a TYR variant is not an established cause of albinism in "
+                          "dogs, and the documented canine oculocutaneous albinism is the SLC45A2 one below, so "
+                          "check which gene the panel actually tested."),
     }),
     "SLC45A2": ("SLC45A2", {
         "N/N": ("normal", "No albinism allele."),
@@ -94,7 +97,12 @@ CAT_LOCI: Dict[str, Tuple[str, Dict[str, Tuple[str, str]]]] = {
         "B/B": ("black", "Eumelanin is black."),
         "B/b": ("black", "Eumelanin is black (carrier of chocolate)."),
         "b/b": ("brown", "Chocolate: TYRP1 is non-functional, so eumelanin is brown."),
-        "b1/b1": ("cinnamon", "Cinnamon: the weaker TYRP1 allele, a lighter reddish-brown eumelanin."),
+        "b1/b1": ("cinnamon", "Cinnamon: the weaker TYRP1 allele, a lighter reddish-brown eumelanin. Often "
+                              "written b-light; this library accepts bl/bl for the same genotype."),
+        "bl/bl": ("cinnamon", "Cinnamon: the weaker TYRP1 allele (the b-light spelling), a lighter reddish-brown "
+                              "eumelanin."),
+        "b/b1": ("brown", "Chocolate: b is dominant over the cinnamon allele, so eumelanin is brown."),
+        "b/bl": ("brown", "Chocolate: b is dominant over the cinnamon allele, so eumelanin is brown."),
     }),
     "C (TYR)": ("TYR", {
         "C/C": ("normal", "Tyrosinase works everywhere."),

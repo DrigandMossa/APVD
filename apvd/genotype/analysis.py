@@ -11,9 +11,17 @@ from ..model import LocusCall, PigmentResult
 from ..parts.species import SPECIES, match_genotype, match_locus, species_loci
 
 
-def _state(calls: List[LocusCall], locus_prefix: str) -> Optional[str]:
+def _state(calls: List[LocusCall], locus: str) -> Optional[str]:
+    """The state called at one locus, by its short name ('B') or its full key.
+
+    Both spellings have to work: most callers pass the short name, but a locus whose
+    short name is not a single letter is easier to read in full, and comparing only the
+    stripped prefix silently missed those.
+    """
+    want = locus.strip().lower()
     for c in calls:
-        if c.locus.split(" (")[0].lower() == locus_prefix.lower():
+        key = c.locus.lower()
+        if want in (key, key.split(" (")[0]):
             return c.state
     return None
 
@@ -73,7 +81,9 @@ def analyze_pigment(rows: List[Tuple[str, str]], species: str, animal: str = "",
         elif a in ("pheomelanin",):
             ptype = "pheomelanin"
         elif a in ("points", "mixed"):
-            ptype = a if a == "mixed" else "mixed"
+            # tan points is eumelanin on the body with pheomelanin points, and a banded
+            # hair carries both: either way the coat holds both pigments.
+            ptype = "mixed"
         elif a == "eumelanin":
             ptype = "eumelanin"
         else:
@@ -139,6 +149,9 @@ def analyze_pigment(rows: List[Tuple[str, str]], species: str, animal: str = "",
         iris = "pale blue or pink, with photophobia"
     elif blue_eyed:
         iris = "blue (no iris stromal melanin), from the white or colourpoint genotype rather than from the coat"
+    elif merle in ("merle", "double_merle"):
+        iris = ("often blue or partly blue: merle removes iris pigment patchily, so one eye, both, or part of "
+                "one can be blue")
     elif eumelanin == "brown":
         iris = "usually amber or light brown, because the same TYRP1 loss lightens iris melanin"
     elif dilute:

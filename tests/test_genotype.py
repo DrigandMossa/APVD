@@ -153,3 +153,43 @@ def test_multi_animal_panel_needs_a_choice():
         parse_panel(text)
     rows, _sp, animal, _notes = parse_panel(text, animal="rex")
     assert animal == "rex" and rows == [("D (MLPH)", "D/D")]
+
+
+# ---- regressions found in the audit ---------------------------------------
+
+def test_alx4_duplication_gives_blue_eyes():
+    """_state compared only the stripped prefix, so a locus key with a parenthesis
+    ('ALX4 (blue eye)') never matched and the blue eyes were silently dropped."""
+    res = analyse([("ALX4 (blue eye)", "dup/N")])
+    assert res.calls[0].state == "blue_eye"
+    assert res.blue_eyed is True
+    assert "blue" in res.iris
+
+
+def test_locus_state_lookup_accepts_short_and_full_keys():
+    res = analyse([("B (TYRP1)", "b/b"), ("SLC45A2", "N/N")])
+    assert res.eumelanin == "brown"          # matched by the short name 'B'
+    assert res.pigment_type != "none"        # SLC45A2 matched by its full key
+
+
+def test_single_merle_iris_is_reported_as_possibly_blue():
+    res = analyse([("M (PMEL)", "M/m")])
+    assert "blue" in res.iris
+
+
+def test_cat_cinnamon_accepts_the_b_light_spelling():
+    assert analyse([("B (TYRP1)", "bl/bl")], "cat").eumelanin == "cinnamon"
+    assert analyse([("B (TYRP1)", "b1/b1")], "cat").eumelanin == "cinnamon"
+    # b is dominant over the cinnamon allele, either spelling, either order
+    for genotype in ("b/bl", "bl/b", "b/b1"):
+        assert analyse([("B (TYRP1)", genotype)], "cat").eumelanin == "brown"
+
+
+def test_secreted_recruiter_is_suggested_behind_a_keratinocyte_promoter():
+    """A secreted payload is the only thing a keratinocyte promoter is good for, and an
+    enzyme that acts inside the melanosome must not be put behind one."""
+    recs = recommend(analyse([("W (KIT)", "ws/w")], "cat"), "skin")
+    kitlg = next(r for r in recs if r.gene == "KITLG")
+    tyr = next(r for r in recs if r.gene == "TYR" and r.strategy == "skin")
+    assert kitlg.promoter == "K14"
+    assert tyr.promoter == "TYRmin"
