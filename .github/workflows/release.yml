@@ -5,17 +5,75 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   windows-exe:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip pyinstaller
-      - run: pyinstaller apvd.spec
-      - uses: actions/upload-artifact@v4
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller pytest
+
+      - name: Check the package runs before freezing it
+        run: |
+          python -m pytest -q
+          python -m apvd --list
+
+      - name: Build APVDA.exe
+        run: pyinstaller apvd.spec
+
+      - name: Smoke-test the executable
+        run: |
+          .\dist\APVDA.exe --version
+          .\dist\APVDA.exe --list
+          .\dist\APVDA.exe --example-panel panel.tsv --species cat
+          .\dist\APVDA.exe --panel panel.tsv --want darker --design-from-panel 1 --out out
+          dir out
+
+      - name: Assemble the download folder
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item dist\APVDA.exe package\
+          Copy-Item README.md package\
+          Copy-Item panel.tsv package\example_panel_cat.tsv
+          Set-Content -Path package\RUN_ME_FIRST.txt -Value @(
+            "APVD - Animal Pigmentation Vector Designer",
+            "",
+            "Double-click APVDA.exe to open the designer window. No install, no Python needed.",
+            "Windows SmartScreen may warn that the publisher is unknown because the file is not",
+            "code-signed: choose More info, then Run anyway.",
+            "",
+            "Command line (same executable, from PowerShell or cmd):",
+            "  APVDA.exe --list",
+            "  APVDA.exe --panel example_panel_cat.tsv --want darker",
+            "  APVDA.exe --strategy resc --gene MLPH --species cat --rank --explain all",
+            "",
+            "Changing an animal's colour for appearance alone gives the animal no medical",
+            "benefit. See the Welfare, ethics and safety item in the Help menu, and README.md."
+          )
+          Compress-Archive -Path package\* -DestinationPath APVDA-windows.zip -Force
+
+      - name: Upload the zip as a build artifact
+        uses: actions/upload-artifact@v4
         with:
           name: APVDA-windows
-          path: dist/APVDA.exe
+          path: APVDA-windows.zip
+
+      - name: Attach the zip to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" APVDA-windows.zip \
+            --title "APVD ${GITHUB_REF_NAME}" \
+            --notes "Windows build of the Animal Pigmentation Vector Designer. APVDA-windows.zip contains APVDA.exe (standalone, no Python needed), the README and an example cat genotype panel." \
+            || gh release upload "${GITHUB_REF_NAME}" APVDA-windows.zip --clobber
