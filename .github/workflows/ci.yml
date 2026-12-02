@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: tests (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 3.8 is the floor the code claims; pinned to 22.04 because setup-python
+          # no longer ships a 3.8 build for every newer runner image.
+          - {os: ubuntu-22.04, python: "3.8"}
+          - {os: ubuntu-latest, python: "3.11"}
+          - {os: ubuntu-latest, python: "3.13"}
+          - {os: windows-latest, python: "3.13"}
+          - {os: macos-latest, python: "3.13"}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Check the package imports and byte-compiles
+        run: python -m compileall -q apvd
+
+      - name: Unit tests
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pytest -q
+
+      - name: Smoke test the command-line modes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m apvd --version
+          python -m apvd --list > /dev/null
+          python -m apvd --example-panel demo.tsv --species cat
+          python -m apvd --panel demo.tsv --want darker --out smoke > /dev/null
+          python -m apvd --panel demo.tsv --want darker --design-from-panel 1 --out smoke > /dev/null
+          python -m apvd --strategy eumel --gene CBD103 --vector lenti --out smoke > /dev/null
+          python -m apvd --strategy pheo --gene ASIP --promoter K14min --out smoke > /dev/null
+          python -m apvd --strategy iris --gene TYR --purpose cosmetic --out smoke > /dev/null
+          python -m apvd --strategy guide --gene TYR --target GCACCTGTTAACGCGGATAAA \
+            --out smoke > /dev/null
+          python -m apvd --strategy resc --gene TYRP1 --compartment coat --rank --explain 1 \
+            --export-options --out smoke > /dev/null
+          python -m apvd --strategy resc --gene TYRP1 --compartment coat --use-option 1 \
+            --out smoke > /dev/null
+          # --strict must fail on a cassette that cannot package in AAV
+          if python -m apvd --vector aav --strategy resc --gene MYO5A --strict --out smoke > /dev/null; then
+            echo "::error::--strict should have exited non-zero for an oversized AAV cassette"
+            exit 1
+          fi
+          test -f smoke/demo_pigment.txt
+          test -f smoke/demo_loci.tsv
+          test -f smoke/TYRP1_dog_resc_vector_options.txt
+          test -f smoke/option1/pLV-Cf-TYR_TYRP1.gb
+          ls smoke/*.gb smoke/*.fasta smoke/*.svg > /dev/null
+          echo "smoke test produced $(ls smoke | wc -l) files"
+
+      - name: Check the installed console script
+        shell: bash
+        run: |
+          set -euo pipefail
+          pip install .
+          apvd --list > /dev/null
+          apvd --strategy resc --gene MLPH --species cat --out installed > /dev/null
+          test -f installed/pAAV-Fc-TYR_MLPH.gb
+
+  lint:
+    name: style (informational)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install flake8
+      - name: Hard errors only (syntax, undefined names)
+        run: flake8 apvd tests --count --select=E9,F63,F7,F82 --show-source
+      - name: Full report (does not fail the build)
+        run: flake8 apvd tests --count --max-line-length=120 --statistics --exit-zero

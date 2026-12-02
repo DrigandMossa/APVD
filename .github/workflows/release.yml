@@ -1,4 +1,4 @@
-name: release
+name: Build executables
 
 on:
   push:
@@ -6,11 +6,19 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write        # needed to attach binaries to a release
 
 jobs:
-  windows-exe:
-    runs-on: windows-latest
+  build:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, label: windows-x64, artifact: APVDA.exe}
+          - {os: ubuntu-22.04, label: linux-x64, artifact: APVDA}
+          - {os: macos-latest, label: macos-arm64, artifact: APVDA}
     steps:
       - uses: actions/checkout@v4
 
@@ -18,62 +26,99 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller pytest
-
-      - name: Check the package runs before freezing it
+      - name: Install build tooling
         run: |
-          python -m pytest -q
-          python -m apvd --list
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
 
-      - name: Build APVDA.exe
+      - name: Verify the tests pass before shipping a binary
+        run: python -m pytest -q
+
+      - name: Build
         run: pyinstaller apvd.spec
 
-      - name: Smoke-test the executable
+      - name: Smoke test the binary
+        shell: bash
         run: |
-          .\dist\APVDA.exe --version
-          .\dist\APVDA.exe --list
-          .\dist\APVDA.exe --example-panel panel.tsv --species cat
-          .\dist\APVDA.exe --panel panel.tsv --want darker --design-from-panel 1 --out out
-          dir out
+          set -euo pipefail
+          BIN="dist/${{ matrix.artifact }}"
+          test -f "$BIN"
+          "$BIN" --version
+          "$BIN" --list > /dev/null
+          "$BIN" --example-panel demo.tsv --species cat
+          "$BIN" --panel demo.tsv --want darker --out out > /dev/null
+          test -f out/demo_pigment.txt
+          test -f out/demo_loci.tsv
+          "$BIN" --panel demo.tsv --want darker --design-from-panel 1 --out out > /dev/null
+          "$BIN" --strategy resc --gene TYRP1 --compartment coat --rank --out out > /dev/null
+          test -f out/TYRP1_dog_resc_vector_options.txt
+          "$BIN" --strategy resc --gene MLPH --species cat --out out > /dev/null
+          test -f out/pAAV-Fc-TYR_MLPH.gb
+          echo "binary works: $("$BIN" --version)"
 
-      - name: Assemble the download folder
+      - name: Package the download
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package
+          cp "dist/${{ matrix.artifact }}" package/
+          cp README.md package/
+          cp demo.tsv package/example_panel_cat.tsv
+          cat > package/RUN_ME_FIRST.txt <<'TXT'
+          APVD - Animal Pigmentation Vector Designer
+
+          Run APVDA (APVDA.exe on Windows) with no arguments to open the designer
+          window. No install and no Python needed. The console window that opens behind
+          it is deliberate: the same executable is the command-line tool, and a windowed
+          build would silently discard the output of --list, --panel and one-shot runs.
+
+          On Windows, SmartScreen may warn that the publisher is unknown because the file
+          is not code-signed: choose More info, then Run anyway.
+
+          Command line (same executable):
+            APVDA --list
+            APVDA --panel example_panel_cat.tsv --want darker
+            APVDA --strategy resc --gene MLPH --species cat --rank --explain all
+
+          Changing an animal's colour for appearance alone gives the animal no medical
+          benefit. See the Welfare, ethics and safety item in the Help menu, and
+          README.md.
+          TXT
+          ls -l package
+
+      - name: Zip it (Windows)
+        if: matrix.os == 'windows-latest'
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item dist\APVDA.exe package\
-          Copy-Item README.md package\
-          Copy-Item panel.tsv package\example_panel_cat.tsv
-          Set-Content -Path package\RUN_ME_FIRST.txt -Value @(
-            "APVD - Animal Pigmentation Vector Designer",
-            "",
-            "Double-click APVDA.exe to open the designer window. No install, no Python needed.",
-            "Windows SmartScreen may warn that the publisher is unknown because the file is not",
-            "code-signed: choose More info, then Run anyway.",
-            "",
-            "Command line (same executable, from PowerShell or cmd):",
-            "  APVDA.exe --list",
-            "  APVDA.exe --panel example_panel_cat.tsv --want darker",
-            "  APVDA.exe --strategy resc --gene MLPH --species cat --rank --explain all",
-            "",
-            "Changing an animal's colour for appearance alone gives the animal no medical",
-            "benefit. See the Welfare, ethics and safety item in the Help menu, and README.md."
-          )
-          Compress-Archive -Path package\* -DestinationPath APVDA-windows.zip -Force
+          New-Item -ItemType Directory -Force -Path upload | Out-Null
+          Compress-Archive -Path package\* -DestinationPath "upload/APVDA-${{ matrix.label }}.zip" -Force
 
-      - name: Upload the zip as a build artifact
-        uses: actions/upload-artifact@v4
+      - name: Tar it (Linux and macOS)
+        if: matrix.os != 'windows-latest'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p upload
+          tar -czf "upload/APVDA-${{ matrix.label }}.tar.gz" -C package .
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: APVDA-windows
-          path: APVDA-windows.zip
+          name: APVDA-${{ matrix.label }}
+          path: upload/*
+          if-no-files-found: error
+          retention-days: 30
 
-      - name: Attach the zip to the release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" APVDA-windows.zip \
-            --title "APVD ${GITHUB_REF_NAME}" \
-            --notes "Windows build of the Animal Pigmentation Vector Designer. APVDA-windows.zip contains APVDA.exe (standalone, no Python needed), the README and an example cat genotype panel." \
-            || gh release upload "${GITHUB_REF_NAME}" APVDA-windows.zip --clobber
+          set -euo pipefail
+          # A tag pushed without a release of its own still gets one, so the binaries
+          # always have somewhere to land.
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" > /dev/null 2>&1 \
+            || gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" \
+                 --title "APVD ${GITHUB_REF_NAME}" \
+                 --notes "Standalone builds of the Animal Pigmentation Vector Designer: run the binary with no arguments for the designer window, or with --list, --panel and the other flags as a command-line tool. Each archive also holds the README and an example cat genotype panel."
+          gh release upload "${GITHUB_REF_NAME}" upload/* --clobber --repo "${GITHUB_REPOSITORY}"

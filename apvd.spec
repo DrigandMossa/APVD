@@ -1,28 +1,37 @@
-# PyInstaller spec for a single-file APVDA executable.
-# Build with:  pyinstaller apvd.spec
-block_cipher = None
+# -*- mode: python ; coding: utf-8 -*-
+"""PyInstaller recipe for a single-file APVD executable.
+
+    pip install -r requirements-dev.txt
+    pyinstaller apvd.spec
+
+The result is dist/APVDA (dist/APVDA.exe on Windows).
+
+console=True is deliberate, and for the same reason as in the CVD designer this program
+is built on: apvd is both a window and a command-line tool.  A windowed (--noconsole)
+build opens the designer fine but silently discards the output of --list, --panel and
+one-shot design runs, which makes the command-line modes useless.  With a console build
+both modes work; the cost is a console window behind the designer.
+"""
 
 a = Analysis(
     ["apvd/__main__.py"],
     pathex=[],
     binaries=[],
     datas=[],
-    hiddenimports=["tkinter", "tkinter.ttk", "tkinter.filedialog", "tkinter.messagebox",
-                   "tkinter.font"],
+    # The GUI classes are imported inside launch_gui() so that the command-line modes
+    # never touch tkinter.  Named here so the analysis cannot miss them.
+    hiddenimports=["apvd.gui.app", "apvd.gui.genotype"],
     hookspath=[],
+    hooksconfig={},
     runtime_hooks=[],
-    excludes=["numpy", "pandas", "matplotlib", "scipy", "PIL"],
-    win_no_prefer_redirects=False,
-    win_private_assemblies=False,
-    cipher=block_cipher,
+    excludes=[],
     noarchive=False,
 )
-pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
     a.binaries,
-    a.zipfiles,
     a.datas,
     [],
     name="APVDA",
@@ -32,5 +41,10 @@ exe = EXE(
     upx=True,
     upx_exclude=[],
     runtime_tmpdir=None,
-    console=False,
+    console=True,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
 )

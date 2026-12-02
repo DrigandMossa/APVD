@@ -56,19 +56,24 @@ python -m apvd --list          # species, strategies, genes, loci and parts
 `pip install -e .` also gives you an `apvd` command. The window needs tkinter
 (`sudo apt install python3-tk` on Debian/Ubuntu); every command-line mode works without it.
 For a double-clickable Windows build with no Python at all, see
-[Windows executable](#windows-executable-apvdaexe) below.
+[Standalone executables](#standalone-executables-apvda--apvdaexe) below.
 
 ---
 
-## Windows executable (APVDA.exe)
+## Standalone executables (APVDA / APVDA.exe)
 
-A single standalone `APVDA.exe` — no install and no Python on the target machine — built
-two ways:
+A single-file build with no install and no Python on the target machine, made the same way
+as CVD's: `apvd.spec` is the PyInstaller recipe and `console=True` is deliberate — a
+windowed build opens the designer fine but silently discards the output of `--list`,
+`--panel` and one-shot runs, which would make the command-line modes useless. The console
+window behind the designer is the cost.
 
-**On GitHub (no local toolchain).** Actions → **release** → *Run workflow*, or push a
-version tag. A Windows runner runs the tests, freezes the package, smoke-tests the
-executable and uploads **`APVDA-windows.zip`** (the exe, this README, an example cat panel
-and a short RUN_ME_FIRST). On a tag the zip is also attached to the GitHub release.
+**On GitHub (no local toolchain).** Actions → **Build executables** → *Run workflow*, or
+push a `v*` tag. Windows, Linux and macOS runners each run the tests, freeze the binary,
+smoke-test it (`--version`, `--list`, a panel→design run, a ranking run) and upload
+`APVDA-windows-x64.zip`, `APVDA-linux-x64.tar.gz` and `APVDA-macos-arm64.tar.gz` — each
+holding the binary, this README and an example cat panel. On a tag they are also attached
+to the release.
 
 **Locally on Windows.** With Python 3.8+ on PATH, from the repo folder:
 
@@ -77,11 +82,10 @@ build_windows.bat
 ```
 
 That installs PyInstaller, runs the tests, builds `dist\APVDA.exe`, smoke-tests it and
-packs the same `APVDA-windows.zip`. The spec file is `apvd.spec`, so
-`pyinstaller apvd.spec` works on its own too.
+packs `APVDA-windows.zip`. On any platform, `pyinstaller apvd.spec` on its own is enough.
 
-The exe is not code-signed, so SmartScreen will say the publisher is unknown: *More info →
-Run anyway*.
+The binaries are not code-signed, so Windows SmartScreen will say the publisher is
+unknown: *More info → Run anyway*.
 
 ---
 

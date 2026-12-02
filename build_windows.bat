@@ -65,7 +65,11 @@ copy /y panel.tsv package\example_panel_cat.tsv >nul
 (
   echo APVD - Animal Pigmentation Vector Designer
   echo.
-  echo Double-click APVDA.exe to open the designer window. No install, no Python needed.
+  echo Run APVDA.exe with no arguments to open the designer window. No install, no
+  echo Python needed. The console window behind it is deliberate: the same executable is
+  echo the command-line tool, and a windowed build would silently discard the output of
+  echo --list, --panel and one-shot runs.
+  echo.
   echo Windows SmartScreen may warn that the publisher is unknown because the file is not
   echo code-signed: choose More info, then Run anyway.
   echo.
