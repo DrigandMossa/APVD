@@ -4,7 +4,8 @@ import re
 from typing import List, Tuple
 
 from ..model import Config, Design, Feature
-from ..parts.elements import (BUILT_IN_IDS, COMPARTMENTS, COMPARTMENT_LABEL, KERATINOCYTE_SELECTIVE,
+from ..parts.elements import (AAV_TIGHT, BUILT_IN_IDS, CAPACITY, COMPARTMENTS, COMPARTMENT_LABEL,
+                              KERATINOCYTE_SELECTIVE, LENTI_HARD_LIMIT,
                               LINKS, MARKERS, MELANOCYTE_SELECTIVE, P2A_SEQ, POLYA, PROMOTERS,
                               PROMOTER_NOTES, RESISTANCE, SGRNA_SCAFFOLD, SHRNA_LOOP,
                               SIGNAL_PEPTIDE_LEN, TAGS, VECTORS, WPRE_SHORT_LEN)
@@ -183,9 +184,18 @@ def build_design(cfg: Config) -> Design:
                                  "means ectopic melanin synthesis and reactive intermediates in cells with no "
                                  "melanosomes. Prefer TYR, TYRmin, TYRP1, DCT or MITF-M." % prom))
         if prom in KERATINOCYTE_SELECTIVE and not secreted:
-            msgs.append(("error", "%s is a keratinocyte promoter, but %s is not a secreted payload, so it would be "
-                                  "made in the wrong cell and never reach a melanosome. Use a melanocyte promoter, "
-                                  "or a secreted payload (POMC, ASIP, CBD103, KITLG, EDN3)." % (prom, gene)))
+            known = bool(lib_name) and lib_name != "Custom"
+            if known:
+                msgs.append(("error", "%s is a keratinocyte promoter, but %s is not a secreted payload, so it would "
+                                      "be made in the wrong cell and never reach a melanosome. Use a melanocyte "
+                                      "promoter, or a secreted payload (POMC, ASIP, CBD103, KITLG, EDN3)."
+                             % (prom, gene)))
+            else:
+                msgs.append(("warn", "%s is a keratinocyte promoter, and %s is not in the library, so whether it is "
+                                     "secreted cannot be checked here. This only works if your payload carries a "
+                                     "signal peptide and acts on neighbouring melanocytes from outside; a protein "
+                                     "that has to reach a melanosome will be made in the wrong cell."
+                             % (prom, gene)))
 
     # payload-specific risk
     if secreted and not insert:
@@ -251,20 +261,28 @@ def build_design(cfg: Config) -> Design:
     if vector != "plasmid":
         cas = sum(f.length for f in feats if f.in_cassette)
         n = format(cas, ",")
+        limit, limit_text = CAPACITY[vector]
         if vector == "aav":
-            if cas > 4700:
-                msgs.append(("error", "Cassette between the ITRs is %s bp, above the roughly 4.7 kb AAV packaging "
-                                      "limit." % n))
-            elif cas > 4400:
-                msgs.append(("warn", "Cassette between the ITRs is %s bp, close to the roughly 4.7 kb AAV limit." % n))
+            if cas > limit:
+                msgs.append(("error", "Cassette between the ITRs is %s bp, above the %s bp AAV packaging limit "
+                                      "(%s), so it will not package." % (n, format(limit, ","), limit_text)))
+            elif cas > AAV_TIGHT:
+                msgs.append(("warn", "Cassette between the ITRs is %s bp, close to the %s bp AAV limit (%s)."
+                             % (n, format(limit, ","), limit_text)))
             else:
-                msgs.append(("info", "Cassette between the ITRs: %s bp (limit about 4.7 kb)." % n))
+                msgs.append(("info", "Cassette between the ITRs: %s bp (limit %s)." % (n, limit_text)))
         else:
-            if cas > 8000:
-                msgs.append(("warn", "Insert region between the LTRs is %s bp. Large inserts lower lentiviral "
-                                     "titer." % n))
+            hard = int(limit * LENTI_HARD_LIMIT)
+            if cas > hard:
+                msgs.append(("error", "Insert region between the LTRs is %s bp, past the roughly %s bp ceiling at "
+                                      "which a lentiviral genome stops packaging, so this will not make usable "
+                                      "vector. Split the cargo or shrink the promoter."
+                             % (n, format(hard, ","))))
+            elif cas > limit:
+                msgs.append(("warn", "Insert region between the LTRs is %s bp, above the usual %s bp ceiling (%s); "
+                                     "expect a much lower titer." % (n, format(limit, ","), limit_text)))
             else:
-                msgs.append(("info", "Insert region between the LTRs: %s bp." % n))
+                msgs.append(("info", "Insert region between the LTRs: %s bp (%s)." % (n, limit_text)))
         if vector == "lenti":
             msgs.append(("info", "Lentiviral vectors integrate. This design uses a self-inactivating (dU3) 3' LTR, "
                                  "which lowers but does not remove the insertional-mutagenesis risk, and in a "

@@ -1,5 +1,9 @@
 """Fixed tables behind the ranking: capacities, criteria weights, layouts and the rule text."""
 
+# Capacity lives in the part library, because the design checks use it too: one source,
+# so a cassette cannot be "fine" to the builder and unpackageable to the ranking.
+from ..parts.elements import CAPACITY, LENTI_HARD_LIMIT          # noqa: F401  (re-exported)
+
 
 RANKED_VECTORS = ["aav", "lenti"]
 
@@ -11,11 +15,6 @@ COMPARTMENT_CHOICES = ["Not specified", "Coat", "Skin", "Iris"]
 
 # Strategies whose target compartment is fixed by what they do, so the ranking assumes it.
 COMPARTMENT_BY_STRATEGY = {"skin": "skin", "iris": "iris", "eumel": "coat", "pheo": "coat", "resc": "coat"}
-
-CAPACITY = {"aav": (4700, "about 4.7 kb between the ITRs"),
-            "lenti": (8000, "about 8 kb between the LTRs; titer falls as inserts grow")}
-
-LENTI_HARD_LIMIT = 1.25
 
 CRITERIA = [("capacity", "Packaging capacity", 30), ("compartment", "Target compartment", 25),
             ("expression", "Cell-type restriction and strength", 20),

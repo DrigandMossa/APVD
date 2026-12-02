@@ -161,3 +161,46 @@ def test_every_strategy_default_builds_without_an_error():
         d = build_design(Config(strategy=key, gene=S["genes"][0],
                                 target="GCACCTGTTAACGCGGATAAA" if key == "guide" else ""))
         assert "error" not in levels(d), "%s defaults produce an error: %s" % (key, texts(d))
+
+
+def test_signal_peptide_placeholder_can_be_overridden():
+    """sig is written as N, so it is exactly what --override exists for; it was wrongly
+    listed among the elements that carry a built-in sequence."""
+    d = build_design(Config(strategy="pheo", gene="ASIP", overrides={"sig": "ATGAAACTGCTG"}))
+    sig = next(f for f in d.features if f.id == "sig")
+    assert sig.length == 12 and sig.custom
+
+
+def test_keratinocyte_promoter_with_an_unknown_payload_warns_rather_than_errors():
+    """Whether a payload outside the library is secreted cannot be known here, so
+    refusing the design outright was wrong."""
+    custom = build_design(Config(strategy="skin", gene="MySecretedRecruiter", promoter="K14"))
+    assert "error" not in levels(custom)
+    assert "cannot be checked here" in texts(custom)
+    library = build_design(Config(strategy="skin", gene="TYR", promoter="K14"))
+    assert "error" in levels(library)
+
+
+def test_a_lentiviral_cassette_past_the_packaging_ceiling_is_an_error():
+    """The ranking called this unpackageable while the design checks called it merely
+    large, so --strict let a vector through that cannot be made."""
+    big = "ATG" + "GCT" * 3200
+    d = build_design(Config(vector="lenti", strategy="resc", gene="Custom", sequence=big))
+    assert "error" in levels(d)
+    assert "stops packaging" in texts(d)
+
+
+def test_capacity_rules_come_from_one_table():
+    from apvd.parts.elements import CAPACITY as parts_capacity
+    from apvd.ranking.tables import CAPACITY as ranking_capacity
+    assert parts_capacity is ranking_capacity
+
+
+def test_the_design_checks_and_the_ranking_agree_about_what_fits():
+    from apvd.ranking import rank_vector_options
+    big = "ATG" + "GCT" * 3200
+    res = rank_vector_options(Config(strategy="resc", gene="Custom", sequence=big), "coat")
+    for option in res.options:
+        has_error = any(lv == "error" and ("not package" in tx or "stops packaging" in tx)
+                        for lv, tx in option.design.messages)
+        assert has_error == (not option.feasible), option.title

@@ -575,7 +575,9 @@ class PigmentDesignerApp:
         self.on_vector()
         for name, value in (("promoter", oc.promoter), ("marker", oc.marker), ("link", oc.link), ("tag", oc.tag),
                             ("polya", oc.polya), ("resistance", oc.resistance), ("compartment", oc.compartment)):
-            if value is not None:
+            # an empty compartment means the ranking had none to set, and blanking the
+            # drop-down would leave the form showing no target at all
+            if value not in (None, ""):
                 self.var[name].set(value)
         if oc.wpre is not None:
             self.wpre.set(oc.wpre)

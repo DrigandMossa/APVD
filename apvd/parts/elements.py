@@ -7,6 +7,14 @@ written as runs of N until the user supplies a verified sequence.
 
 VECTORS = ["aav", "lenti", "plasmid"]
 
+# Packaging capacity, in base pairs of cassette between the ITRs or LTRs. The design
+# checks and the ranking both read these, so the two cannot drift apart and disagree
+# about whether a cassette packages.
+CAPACITY = {"aav": (4700, "about 4.7 kb between the ITRs"),
+            "lenti": (8000, "about 8 kb between the LTRs; titer falls as inserts grow")}
+AAV_TIGHT = 4400          # under the limit but close enough to be worth saying so
+LENTI_HARD_LIMIT = 1.25   # past this multiple of the LTR ceiling, it will not package
+
 COMPARTMENTS = ["coat", "skin", "iris"]
 
 COMPARTMENT_LABEL = {"coat": "coat (hair follicle melanocytes)",
@@ -72,5 +80,8 @@ KINDS = {
     "bact": ("#d6479a", "CDS"), "link": ("#3b82d6", "misc_feature"),
     "stop": ("#c0392b", "misc_feature"), "guide": ("#e56b2f", "misc_feature"),
 }
-# these elements get their sequence from the insert options or are built in
-BUILT_IN_IDS = {"goi", "guide", "kozak", "stop", "tag", "p2a", "term", "sig"}
+# These elements get their sequence from the insert options (goi, guide) or from the
+# built-in library (the rest), so --override cannot apply to them. The signal peptide is
+# deliberately NOT here: it is written as N, so it is exactly the kind of placeholder a
+# verified sequence should replace.
+BUILT_IN_IDS = {"goi", "guide", "kozak", "stop", "tag", "p2a", "term"}
