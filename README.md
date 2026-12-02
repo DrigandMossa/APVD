@@ -71,7 +71,8 @@ Three shapes, the same as the other designers in this family:
 | `apvd-macos-arm64`, `apvd-linux-x86_64` | macOS / Linux, nothing installed | release assets |
 
 **The committed zipapp.** `apvd.pyz` is a single file, stdlib-only, and already in the
-repo, so there is nothing to build:
+repo, so there is nothing to build. On Windows, `apvd.bat` next to it is a one-line
+launcher you can double-click (the same pair as `cvd.pyz` and `cvd.bat` in CVD):
 
 ```bash
 ./apvd.pyz --list                       # or: python apvd.pyz --list
@@ -79,8 +80,8 @@ repo, so there is nothing to build:
 ./apvd.pyz                              # the designer window
 ```
 
-On Windows, `py apvd.pyz` runs it, and a double-click works once Python is installed
-(the installer associates `.pyz` with the launcher). Rebuild it after any change under
+On Windows, double-click `apvd.bat`, or run `py apvd.pyz` directly. Rebuild the zipapp
+after any change under
 `apvd/` with `tools/build-zipapp.sh`; it pins every mtime so two builds of one commit are
 byte-identical, and `tests/test_zipapp.py` fails the suite if the committed copy has
 drifted from the tree.
@@ -226,6 +227,7 @@ apvd/
   cli/              argument parsing, ranking mode, wizard, dispatch
   gui/              tkinter window and the genotype panel window
 apvd.pyz            committed single-file zipapp (tools/build-zipapp.sh rebuilds it)
+apvd.bat            Windows launcher for apvd.pyz
 tools/              build-zipapp.sh
 tests/              82 tests: design, genotype rules, ranking, the CLI and zipapp drift
 ```
