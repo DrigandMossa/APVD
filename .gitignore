@@ -19,3 +19,13 @@ option*/
 *_vector_options.txt
 *_pigment.txt
 *_loci.tsv
+
+# the committed Windows build is deliberate (see .github/workflows/windows-exe.yml),
+# but local build scratch is not
+dist/
+package/
+out/
+smoke/
+installed/
+demo.tsv
+panel.tsv
