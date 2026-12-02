@@ -55,6 +55,33 @@ python -m apvd --list          # species, strategies, genes, loci and parts
 
 `pip install -e .` also gives you an `apvd` command. The window needs tkinter
 (`sudo apt install python3-tk` on Debian/Ubuntu); every command-line mode works without it.
+For a double-clickable Windows build with no Python at all, see
+[Windows executable](#windows-executable-apvdaexe) below.
+
+---
+
+## Windows executable (APVDA.exe)
+
+A single standalone `APVDA.exe` — no install and no Python on the target machine — built
+two ways:
+
+**On GitHub (no local toolchain).** Actions → **release** → *Run workflow*, or push a
+version tag. A Windows runner runs the tests, freezes the package, smoke-tests the
+executable and uploads **`APVDA-windows.zip`** (the exe, this README, an example cat panel
+and a short RUN_ME_FIRST). On a tag the zip is also attached to the GitHub release.
+
+**Locally on Windows.** With Python 3.8+ on PATH, from the repo folder:
+
+```bat
+build_windows.bat
+```
+
+That installs PyInstaller, runs the tests, builds `dist\APVDA.exe`, smoke-tests it and
+packs the same `APVDA-windows.zip`. The spec file is `apvd.spec`, so
+`pyinstaller apvd.spec` works on its own too.
+
+The exe is not code-signed, so SmartScreen will say the publisher is unknown: *More info →
+Run anyway*.
 
 ---
 
