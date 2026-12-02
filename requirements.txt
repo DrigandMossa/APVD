@@ -1,0 +1,6 @@
+# APVD has no runtime dependencies: it is standard library only (Python 3.8+).
+#
+# The graphical window needs tkinter, which ships with CPython on Windows and macOS.
+# On Debian/Ubuntu install it with the system package manager:
+#     sudo apt install python3-tk
+# Every command-line mode works without it.

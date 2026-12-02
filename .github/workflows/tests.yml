@@ -1,0 +1,33 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ["3.8", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test dependencies
+        run: python -m pip install --upgrade pip pytest flake8
+      - name: Lint
+        run: flake8 apvd tests --max-line-length=120 --count
+      - name: Test
+        run: python -m pytest -q
+      - name: Smoke-test the command line
+        run: |
+          python -m apvd --list
+          python -m apvd --example-panel panel.tsv --species cat
+          python -m apvd --panel panel.tsv --want darker --design-from-panel 1 --out out
+          python -m apvd --rank --explain all --gene CBD103 --out out

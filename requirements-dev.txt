@@ -1,0 +1,5 @@
+# Development and test dependencies.
+pytest>=7.0
+flake8>=6.0
+# Only needed to build the stand-alone executable (see .github/workflows/release.yml):
+pyinstaller>=6.0

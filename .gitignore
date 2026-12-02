@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+# designer output
+*.gb
+*.fasta
+*.svg
+option*/
+*_vector_options.txt
+*_pigment.txt
+*_loci.tsv
