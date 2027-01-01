@@ -12,6 +12,8 @@ from ..genotype.panel import parse_panel
 from ..genotype.report import example_panel_text, pigment_report, write_pigment_files
 from ..gui import launch_gui
 from ..model import Design, Recommendation
+from ..variants import gene_report, run_comparison, write_gene_files
+from ..variants.program import CLOSING, genes as vcf_genes
 from ..welfare import WELFARE
 from .args import build_parser, config_from_args, print_catalog
 from .rank import run_ranking, wants_ranking
@@ -50,6 +52,23 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("Wrote a synthetic example panel to %s. Try: python -m apvd --panel %s"
               % (args.example_panel, args.example_panel))
         return 0
+    if args.vcf:
+        try:
+            species = (args.species or "dog").lower()
+            wanted = vcf_genes(species)
+            comp = run_comparison(args.vcf, wanted, args.normal_vcf, args.normal_sample, args.affected_sample,
+                                  args.vcf_filtered, args.min_depth)
+            stem = comp.tumor or os.path.splitext(os.path.basename(args.vcf))[0]
+            files = write_gene_files(comp, wanted, args.out, stem, CLOSING)
+        except (ValueError, OSError) as exc:
+            print("Error: %s" % exc, file=sys.stderr)
+            return 2
+        print(gene_report(comp, wanted, CLOSING))
+        print("Files written:\n  " + "\n  ".join(files))
+        return 0
+    if args.normal_vcf:
+        print("Error: --normal-vcf needs --vcf FILE.", file=sys.stderr)
+        return 2
     panel_rec: Optional[Recommendation] = None
     panel_basis = ""
     panel_species = ""
