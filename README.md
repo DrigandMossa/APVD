@@ -198,6 +198,25 @@ constitutive ones. The designer **errors** if you put a non-secreted payload beh
 keratinocyte promoter (the protein would never reach a melanosome) and **warns** whenever an
 unrestricted promoter would make a pigment enzyme in fibroblasts and endothelium.
 
+## VCF input and healthy-versus-affected comparison
+
+```bash
+python -m apvd --species dog --vcf animal.vcf.gz --normal-sample BLOOD --affected-sample SKIN
+python -m apvd --species cat --vcf affected.vcf --normal-vcf healthy.vcf
+```
+
+A VCF (plain or gzip) can hold both samples of one animal, or an affected-sample VCF can be paired with
+`--normal-vcf`. Gene and protein change come from SnpEff `ANN`, VEP `CSQ`, ANNOVAR `refGene` fields or `GENEINFO`,
+so annotate the file with a tool that knows the species' genome. The report lists, for every pigmentation gene in
+the species' panel, each variant as **only in the affected sample**, **inherited**, or **inherited with
+heterozygosity lost**; it also lists other protein-changing variants that appear only in the affected sample. A
+healthy sample with too little depth (`--min-depth`, default 10) claims nothing. With one sample nothing is
+called acquired.
+
+The panel takes named alleles (for example E/e), and this library holds no definition of which variant makes
+each named allele, so a VCF variant is not turned into a panel genotype. Look the listed variants up for the
+breed, enter the genotype in the panel and run `--panel`. The comparison does not change a design.
+
 ## Options
 
 Run `python -m apvd --help` for the full list. The ones worth knowing:
@@ -211,6 +230,7 @@ Run `python -m apvd --help` for the full list. The ones worth knowing:
 | `--override ID=SEQ` | replace an `N` placeholder element with a verified sequence |
 | `--rank`, `--explain N\|all`, `--use-option N`, `--no-optimize`, `--export-options` | the ranking modes |
 | `--panel FILE`, `--animal`, `--want`, `--design-from-panel N`, `--example-panel FILE` | the genotype modes |
+| `--vcf FILE`, `--normal-vcf`, `--normal-sample`, `--affected-sample`, `--vcf-filtered`, `--min-depth` | the VCF comparison |
 | `--strict` | exit 1 if any design check reports an error |
 
 ## Layout

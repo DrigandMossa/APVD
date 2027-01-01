@@ -79,6 +79,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--override", action="append", default=[], metavar="ID=SEQ",
                    help="replace a placeholder element with a verified sequence or file (repeatable)")
     p.add_argument("--panel", metavar="FILE", help="pigmentation genotype panel to analyse")
+    p.add_argument("--vcf", default="", metavar="FILE",
+                   help="compare a VCF (plain or .gz): a two-sample file with a healthy and an affected sample, or "
+                        "one sample. Reports differences in the pigmentation genes of --species and exits")
+    p.add_argument("--normal-vcf", default="", metavar="FILE", help="healthy-sample VCF, when it is a separate file")
+    p.add_argument("--normal-sample", default="", help="name of the healthy sample column in the VCF")
+    p.add_argument("--affected-sample", "--tumor-sample", "--tumour-sample", dest="affected_sample", default="",
+                   help="name of the affected-sample column in the VCF")
+    p.add_argument("--vcf-filtered", action="store_true", help="also use sites that did not PASS the caller's filters")
+    p.add_argument("--min-depth", type=int, default=10,
+                   help="reads needed in the healthy sample to call a variant absent there (default: 10)")
     p.add_argument("--animal", help="animal name, when the panel holds more than one")
     p.add_argument("--want", default="",
                    help="what to change: darker, black, brown, red, lighter, undilute, skin or iris")
